@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="10dp"
+    android:background="@drawable/widget_bg">
+    <TextView android:id="@+id/widget_current" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:textSize="13sp" android:text="データ通信中: -" />
+    <Button android:id="@+id/widget_btn1" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="6dp" android:text="SIM 1" />
+    <Button android:id="@+id/widget_btn2" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="SIM 2" />
+    <Button android:id="@+id/widget_btn3" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="SIM 3" />
+</LinearLayout>
