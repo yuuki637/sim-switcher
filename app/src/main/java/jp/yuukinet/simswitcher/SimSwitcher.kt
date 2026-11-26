@@ -158,17 +158,20 @@ object SimSwitcher {
     /**
      * 「モバイルデータ」画面を開く（複数候補を順に試す）。
      * この画面に「モバイルデータ用の優先 SIM」のカードがあり、そこで切り替える。
-     * 開けない機種では従来のSIM設定画面にフォールバックする。
+     * 直接開けない場合は「ネットワークとインターネット」画面を開き、
+     * アクセシビリティ自動操作が「モバイルデータ」の行をタップして進む。
+     * ※ ACTION_DATA_USAGE_SETTINGS は「データ使用量」画面（別物）なので使わない。
      */
     fun openSimSettings(context: Context) {
         val candidates = listOf(
-            Intent(Settings.ACTION_DATA_USAGE_SETTINGS),
             Intent().setComponent(
                 ComponentName(
                     "com.android.settings",
-                    "com.android.settings.Settings\$DataUsageSummaryActivity"
+                    "com.android.settings.Settings\$MobileDataSettingsActivity"
                 )
             ),
+            Intent("android.settings.MOBILE_DATA_SETTINGS"),
+            Intent(Settings.ACTION_WIRELESS_SETTINGS),
             Intent("android.settings.SIM_SETTINGS"),
             Intent().setComponent(
                 ComponentName(
@@ -176,8 +179,7 @@ object SimSwitcher {
                     "com.android.settings.Settings\$MobileNetworkListActivity"
                 )
             ),
-            Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS),
-            Intent(Settings.ACTION_WIRELESS_SETTINGS)
+            Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS)
         )
         for (intent in candidates) {
             try {

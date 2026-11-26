@@ -65,7 +65,22 @@ class SimAccessibilityService : AccessibilityService() {
                 }
             }
 
-            // 4) SIM一覧で対象SIMをタップ（詳細画面へ進む方式）
+            // 4) 「ネットワークとインターネット」画面にいる場合は
+            //    「モバイルデータ」の行をタップして目的の画面へ進む
+            if (stage == 0) {
+                val navs = prefs.getInt(KEY_NAVS, 0)
+                if (navs < 2) {
+                    val row = findExactTextNode(root, "モバイルデータ")
+                    // スイッチ付きの行（データ使用量画面など）は遷移先ではないので除外
+                    if (row != null && !rowHasSwitch(row) && clickNodeOrParent(row)) {
+                        lastActionAt = now
+                        prefs.edit().putInt(KEY_NAVS, navs + 1).apply()
+                        return
+                    }
+                }
+            }
+
+            // 5) SIM一覧で対象SIMをタップ（詳細画面へ進む方式）
             if (stage == 0) {
                 if (handleMobileDataSwitch(root, prefs)) return
                 val node = findNodeByText(root, targetName)
@@ -74,7 +89,7 @@ class SimAccessibilityService : AccessibilityService() {
                     prefs.edit().putInt(KEY_STAGE, 1).apply()
                     return
                 }
-                // 5) 対象が見当たらない場合は下へスクロールして探す（最大4回）
+                // 6) 対象が見当たらない場合は下へスクロールして探す（最大4回）
                 val scrolls = prefs.getInt(KEY_SCROLLS, 0)
                 if (scrolls < 4) {
                     val scrollable = findScrollable(root)
@@ -132,6 +147,28 @@ class SimAccessibilityService : AccessibilityService() {
         return false
     }
 
+    /** その行（祖先の範囲）にスイッチ等のCheckableが含まれているか */
+    private fun rowHasSwitch(node: AccessibilityNodeInfo): Boolean {
+        var cur: AccessibilityNodeInfo? = node
+        var depth = 0
+        while (cur != null && depth < 4) {
+            if (findCheckable(cur) != null) return true
+            cur = cur.parent
+            depth++
+        }
+        return false
+    }
+
+    /** テキストが完全一致するノードを探す（部分一致で誤爆しないため） */
+    private fun findExactTextNode(node: AccessibilityNodeInfo, text: String): AccessibilityNodeInfo? {
+        if (node.text?.toString()?.trim() == text) return node
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            findExactTextNode(child, text)?.let { return it }
+        }
+        return null
+    }
+
     private fun findScrollable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
         if (node.isScrollable) return node
         for (i in 0 until node.childCount) {
@@ -186,7 +223,7 @@ class SimAccessibilityService : AccessibilityService() {
 
     private fun clearPending() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .remove(KEY_NAME).remove(KEY_STAGE).remove(KEY_DEADLINE).remove(KEY_SCROLLS).apply()
+            .remove(KEY_NAME).remove(KEY_STAGE).remove(KEY_DEADLINE).remove(KEY_SCROLLS).remove(KEY_NAVS).apply()
     }
 
     /** 「モバイルデータ」という文字の行にあるスイッチ（Checkable）を探す */
@@ -247,6 +284,7 @@ class SimAccessibilityService : AccessibilityService() {
         const val KEY_STAGE = "stage"
         const val KEY_DEADLINE = "deadline"
         const val KEY_SCROLLS = "scrolls"
+        const val KEY_NAVS = "navs"
 
         @Volatile
         var instance: SimAccessibilityService? = null
@@ -272,6 +310,7 @@ class SimAccessibilityService : AccessibilityService() {
                 .putString(KEY_NAME, targetName)
                 .putInt(KEY_STAGE, 0)
                 .putInt(KEY_SCROLLS, 0)
+                .putInt(KEY_NAVS, 0)
                 .putLong(KEY_DEADLINE, System.currentTimeMillis() + 45_000)
                 .apply()
         }
