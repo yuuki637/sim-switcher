@@ -48,33 +48,97 @@ class SimAccessibilityService : AccessibilityService() {
         val root = rootInActiveWindow ?: return
         val stage = prefs.getInt(KEY_STAGE, 0)
         try {
-            when (stage) {
-                0 -> {
-                    // 詳細画面が直接開いている場合は stage 1 の処理も試す
-                    if (handleMobileDataSwitch(root, prefs)) return
-                    val node = findNodeByText(root, targetName)
-                    if (node != null && clickNodeOrParent(node)) {
+            // 1) 確認ダイアログが出ていれば最優先で処理
+            if (stage >= 2 && handleConfirmDialog(root, prefs)) return
+
+            // 2) 「優先 SIM」カード方式（モバイルデータ画面／SIM画面の下部）
+            //    対象SIMのカードをタップすれば切り替わる
+            if (handlePreferredCard(root, targetName, prefs)) return
+
+            // 3) SIM詳細画面の「モバイルデータ」スイッチ方式
+            if (stage >= 1 && handleMobileDataSwitch(root, prefs)) return
+            if (stage >= 2) {
+                val sw = findMobileDataSwitch(root)
+                if (sw != null && sw.isChecked) {
+                    finishOk(prefs)
+                    return
+                }
+            }
+
+            // 4) SIM一覧で対象SIMをタップ（詳細画面へ進む方式）
+            if (stage == 0) {
+                if (handleMobileDataSwitch(root, prefs)) return
+                val node = findNodeByText(root, targetName)
+                if (node != null && clickNodeOrParent(node)) {
+                    lastActionAt = now
+                    prefs.edit().putInt(KEY_STAGE, 1).apply()
+                    return
+                }
+                // 5) 対象が見当たらない場合は下へスクロールして探す（最大4回）
+                val scrolls = prefs.getInt(KEY_SCROLLS, 0)
+                if (scrolls < 4) {
+                    val scrollable = findScrollable(root)
+                    if (scrollable != null &&
+                        scrollable.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)
+                    ) {
                         lastActionAt = now
-                        prefs.edit().putInt(KEY_STAGE, 1).apply()
-                    }
-                }
-                1 -> {
-                    if (handleMobileDataSwitch(root, prefs)) return
-                    // ダイアログが先に出る機種向け
-                    if (handleConfirmDialog(root, prefs)) return
-                }
-                else -> {
-                    if (handleConfirmDialog(root, prefs)) return
-                    // ダイアログなしで完了している場合：スイッチがONなら終了
-                    val sw = findMobileDataSwitch(root)
-                    if (sw != null && sw.isChecked) {
-                        finishOk(prefs)
+                        prefs.edit().putInt(KEY_SCROLLS, scrolls + 1).apply()
                     }
                 }
             }
         } catch (e: Throwable) {
             Log.w(TAG, "auto op failed: $e")
         }
+    }
+
+    /**
+     * 「モバイルデータ用の優先 SIM」などのカード一覧で、対象SIMのカードをタップする。
+     * 画面内に「優先」を含む見出しがある場合だけを対象にする（誤タップ防止）。
+     * 既に選択済みなら完了扱い。
+     */
+    private fun handlePreferredCard(
+        root: AccessibilityNodeInfo,
+        targetName: String,
+        prefs: android.content.SharedPreferences
+    ): Boolean {
+        // 通話用などの優先SIMと誤認しないよう、データ用に限定した見出しで判定する
+        val hasPreferredSection = listOf("モバイルデータ用の優先", "モバイルデータ用", "データ用 SIM", "Preferred SIM for mobile data")
+            .any { findNodeByText(root, it) != null }
+        if (!hasPreferredSection) return false
+        val node = findNodeByText(root, targetName) ?: return false
+        // カード内のラジオボタン等が選択済みか確認
+        if (isCardSelected(node)) {
+            finishOk(prefs)
+            return true
+        }
+        if (clickNodeOrParent(node)) {
+            lastActionAt = System.currentTimeMillis()
+            prefs.edit().putInt(KEY_STAGE, 2).apply()
+            return true
+        }
+        return false
+    }
+
+    /** 対象テキストを含むカードが選択状態（ラジオON等）かどうか */
+    private fun isCardSelected(textNode: AccessibilityNodeInfo): Boolean {
+        var cur: AccessibilityNodeInfo? = textNode
+        var depth = 0
+        while (cur != null && depth < 6) {
+            if (cur.isChecked || cur.isSelected) return true
+            findCheckable(cur)?.let { if (it.isChecked) return true }
+            cur = cur.parent
+            depth++
+        }
+        return false
+    }
+
+    private fun findScrollable(node: AccessibilityNodeInfo): AccessibilityNodeInfo? {
+        if (node.isScrollable) return node
+        for (i in 0 until node.childCount) {
+            val child = node.getChild(i) ?: continue
+            findScrollable(child)?.let { return it }
+        }
+        return null
     }
 
     /** 「モバイルデータ」スイッチを見つけ、OFFならタップする。処理したら true */
@@ -122,7 +186,7 @@ class SimAccessibilityService : AccessibilityService() {
 
     private fun clearPending() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .remove(KEY_NAME).remove(KEY_STAGE).remove(KEY_DEADLINE).apply()
+            .remove(KEY_NAME).remove(KEY_STAGE).remove(KEY_DEADLINE).remove(KEY_SCROLLS).apply()
     }
 
     /** 「モバイルデータ」という文字の行にあるスイッチ（Checkable）を探す */
@@ -182,6 +246,7 @@ class SimAccessibilityService : AccessibilityService() {
         const val KEY_NAME = "target_name"
         const val KEY_STAGE = "stage"
         const val KEY_DEADLINE = "deadline"
+        const val KEY_SCROLLS = "scrolls"
 
         @Volatile
         var instance: SimAccessibilityService? = null
@@ -206,7 +271,8 @@ class SimAccessibilityService : AccessibilityService() {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(KEY_NAME, targetName)
                 .putInt(KEY_STAGE, 0)
-                .putLong(KEY_DEADLINE, System.currentTimeMillis() + 30_000)
+                .putInt(KEY_SCROLLS, 0)
+                .putLong(KEY_DEADLINE, System.currentTimeMillis() + 45_000)
                 .apply()
         }
 

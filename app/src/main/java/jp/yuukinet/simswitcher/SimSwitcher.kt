@@ -155,9 +155,20 @@ object SimSwitcher {
         }
     }
 
-    /** SIM設定画面を開く（複数候補を順に試す） */
+    /**
+     * 「モバイルデータ」画面を開く（複数候補を順に試す）。
+     * この画面に「モバイルデータ用の優先 SIM」のカードがあり、そこで切り替える。
+     * 開けない機種では従来のSIM設定画面にフォールバックする。
+     */
     fun openSimSettings(context: Context) {
         val candidates = listOf(
+            Intent(Settings.ACTION_DATA_USAGE_SETTINGS),
+            Intent().setComponent(
+                ComponentName(
+                    "com.android.settings",
+                    "com.android.settings.Settings\$DataUsageSummaryActivity"
+                )
+            ),
             Intent("android.settings.SIM_SETTINGS"),
             Intent().setComponent(
                 ComponentName(

@@ -3,5 +3,5 @@
     <string name="app_name">データSIM切替</string>
     <string name="widget_desc">データ通信に使うSIMを切り替えます</string>
     <string name="tile_label">データSIM</string>
-    <string name="a11y_desc">データSIM切替のボタンを押したときだけ、SIM設定画面の「モバイルデータ」スイッチと確認ボタンを自動でタップします。それ以外の操作はしません。</string>
+    <string name="a11y_desc">データSIM切替のボタンを押したときだけ、モバイルデータ画面の「モバイルデータ用の優先 SIM」カードや確認ボタンを自動でタップします。それ以外の操作はしません。</string>
 </resources>
