@@ -15,6 +15,8 @@ class SwitchReceiver : BroadcastReceiver() {
                     val result = SimSwitcher.switchTo(context, subId)
                     if (result == SimSwitcher.Result.SWITCHED) {
                         Toast.makeText(context, "データSIMを切り替えました", Toast.LENGTH_SHORT).show()
+                    } else if (result == SimSwitcher.Result.AUTO) {
+                        Toast.makeText(context, "自動操作で切り替えます", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -22,6 +24,8 @@ class SwitchReceiver : BroadcastReceiver() {
                 val result = SimSwitcher.switchToNext(context)
                 if (result == SimSwitcher.Result.SWITCHED) {
                     Toast.makeText(context, "データSIMを切り替えました", Toast.LENGTH_SHORT).show()
+                } else if (result == SimSwitcher.Result.AUTO) {
+                    Toast.makeText(context, "自動操作で切り替えます", Toast.LENGTH_SHORT).show()
                 }
             }
             ACTION_OPEN_SETTINGS -> SimSwitcher.openSimSettings(context)

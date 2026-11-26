@@ -22,7 +22,7 @@ object SimSwitcher {
 
     private const val TAG = "SimSwitcher"
 
-    enum class Result { SWITCHED, OPENED_SETTINGS, FAILED }
+    enum class Result { SWITCHED, AUTO, OPENED_SETTINGS, FAILED }
 
     fun shizukuAvailable(): Boolean = try {
         Shizuku.pingBinder()
@@ -49,8 +49,26 @@ object SimSwitcher {
             afterSwitch(context)
             return Result.SWITCHED
         }
+        if (tryAccessibilitySwitch(context, subId)) {
+            return Result.AUTO
+        }
         openSimSettings(context)
         return Result.OPENED_SETTINGS
+    }
+
+    /**
+     * アクセシビリティ自動操作：対象SIMを予約してSIM画面を開き、
+     * SimAccessibilityService に「モバイルデータ」スイッチ等のタップを任せる。
+     */
+    private fun tryAccessibilitySwitch(context: Context, subId: Int): Boolean {
+        val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("auto_op_enabled", true)) return false
+        if (!SimAccessibilityService.isEnabled(context)) return false
+        val target = SimInfo.activeSubscriptions(context)
+            .firstOrNull { it.subscriptionId == subId } ?: return false
+        SimAccessibilityService.requestAutoSwitch(context, SimInfo.displayName(target))
+        openSimSettings(context)
+        return true
     }
 
     /** 次のSIMへ順送り（タイル用） */

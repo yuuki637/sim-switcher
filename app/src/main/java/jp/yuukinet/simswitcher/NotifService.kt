@@ -55,15 +55,18 @@ class NotifService : Service() {
             val current = subs.firstOrNull { it.subscriptionId == currentId }
             val title = "データSIM: " + (current?.let { SimInfo.displayName(it) } ?: "不明")
 
+            // 通知タップ時はアプリ画面を経由せず、直接SIM画面を開く
             val openApp = PendingIntent.getActivity(
                 context, 0,
-                Intent(context, MainActivity::class.java),
+                Intent(context, DirectActivity::class.java).apply {
+                    action = DirectActivity.ACTION_OPEN_SIM_SETTINGS
+                },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val builder = NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_sim)
                 .setContentTitle(title)
-                .setContentText("タップでアプリを開く／ボタンで切替")
+                .setContentText("タップでSIM画面を直接開く／ボタンで切替")
                 .setContentIntent(openApp)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

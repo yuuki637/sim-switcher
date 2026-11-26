@@ -23,6 +23,7 @@ class MainActivity : Activity() {
     private lateinit var statusText: TextView
     private lateinit var simContainer: LinearLayout
     private lateinit var shizukuText: TextView
+    private lateinit var a11yText: TextView
 
     private val shizukuListener = Shizuku.OnRequestPermissionResultListener { _, grantResult ->
         if (grantResult == PackageManager.PERMISSION_GRANTED) {
@@ -37,6 +38,17 @@ class MainActivity : Activity() {
         statusText = findViewById(R.id.status_text)
         simContainer = findViewById(R.id.sim_container)
         shizukuText = findViewById(R.id.shizuku_text)
+        a11yText = findViewById(R.id.a11y_text)
+
+        findViewById<Button>(R.id.btn_a11y).setOnClickListener {
+            SimAccessibilityService.openAccessibilitySettings(this)
+        }
+        val autoOpSwitch = findViewById<Switch>(R.id.switch_auto_op)
+        val prefs0 = getSharedPreferences("prefs", MODE_PRIVATE)
+        autoOpSwitch.isChecked = prefs0.getBoolean("auto_op_enabled", true)
+        autoOpSwitch.setOnCheckedChangeListener { _, checked ->
+            prefs0.edit().putBoolean("auto_op_enabled", checked).apply()
+        }
 
         findViewById<Button>(R.id.btn_permission).setOnClickListener {
             ActivityCompat.requestPermissions(
@@ -111,6 +123,12 @@ class MainActivity : Activity() {
             else -> "現在のデータSIM: 不明"
         }
 
+        a11yText.text = if (SimAccessibilityService.isEnabled(this)) {
+            "アクセシビリティ: 有効 → SIM画面の「モバイルデータ」スイッチを自動操作できます"
+        } else {
+            "アクセシビリティ: 未設定 → 有効にすると、SIM画面のスイッチ操作をアプリが代行します"
+        }
+
         shizukuText.text = when {
             SimSwitcher.shizukuGranted() -> "Shizuku: 許可済み → 1タップで即時切替できます"
             SimSwitcher.shizukuAvailable() -> "Shizuku: 起動中（未許可）→ 下のボタンで許可すると即時切替が使えます"
@@ -130,6 +148,8 @@ class MainActivity : Activity() {
                         when (result) {
                             SimSwitcher.Result.SWITCHED ->
                                 Toast.makeText(this@MainActivity, "切り替えました", Toast.LENGTH_SHORT).show()
+                            SimSwitcher.Result.AUTO ->
+                                Toast.makeText(this@MainActivity, "自動操作で切り替えます", Toast.LENGTH_SHORT).show()
                             SimSwitcher.Result.OPENED_SETTINGS ->
                                 Toast.makeText(this@MainActivity, "設定画面でデータSIMを選んでください", Toast.LENGTH_LONG).show()
                             else ->

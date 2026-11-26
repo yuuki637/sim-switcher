@@ -32,6 +32,26 @@
             <meta-data android:name="android.service.quicksettings.ACTIVE_TILE" android:value="true" />
         </service>
 
+        <!-- SIM画面を直接開く／切替する透明な中継画面（固定通知タップ用） -->
+        <activity
+            android:name=".DirectActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+
+        <!-- SIM画面のスイッチを自動操作するアクセシビリティサービス -->
+        <service
+            android:name=".SimAccessibilityService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility_config" />
+        </service>
+
         <!-- 固定通知サービス -->
         <service
             android:name=".NotifService"

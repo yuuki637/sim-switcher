@@ -13,6 +13,16 @@
             android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textSize="14sp" />
         <Button android:id="@+id/btn_shizuku" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Shizukuを許可する" />
+        <TextView android:id="@+id/a11y_text" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textSize="14sp" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="horizontal" android:layout_marginTop="8dp" android:gravity="center_vertical">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
+                android:text="自動操作を使う（SIM画面のスイッチを自動タップ）" android:textSize="14sp" />
+            <Switch android:id="@+id/switch_auto_op" android:layout_width="wrap_content" android:layout_height="wrap_content" />
+        </LinearLayout>
+        <Button android:id="@+id/btn_a11y" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="アクセシビリティ設定を開く" />
         <Button android:id="@+id/btn_permission" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="権限を許可する（電話／通知）" />
         <Button android:id="@+id/btn_open_settings" android:layout_width="match_parent"
@@ -27,6 +37,6 @@
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="通知の設定を開く" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="24dp" android:textSize="13sp"
-            android:text="使い方:\n・クイック設定タイル: 画面上部から2回スワイプ → 編集（鉛筆）から「データSIM」タイルを追加。タップで次のSIMへ切替\n・ウィジェット: ホーム画面長押し → ウィジェット →「データSIM切替」を配置\n・固定通知: 上のスイッチをON\n\nShizukuを許可すると1タップで即時切替、未許可の場合はSIM設定画面が開きます。" />
+            android:text="使い方:\n・クイック設定タイル: 画面上部から2回スワイプ → 編集（鉛筆）から「データSIM」タイルを追加。タップで次のSIMへ切替\n・ウィジェット: ホーム画面長押し → ウィジェット →「データSIM切替」を配置\n・固定通知: 上のスイッチをON。通知タップでSIM画面を直接開きます\n\n切替の優先順位:\n1. Shizuku許可時 → 1タップで即時切替\n2. アクセシビリティ有効時 → SIM画面を開いて「モバイルデータ」スイッチを自動タップ\n3. どちらもなし → SIM設定画面を開く（手動）\n\nアクセシビリティの有効化:\n「アクセシビリティ設定を開く」→ インストール済みアプリ →「データSIM切替」→ ON\n※サイドロードしたアプリで灰色になって押せない場合は、アプリ情報 → 右上メニュー →「制限付き設定を許可」してから再度ONにしてください。" />
     </LinearLayout>
 </ScrollView>
