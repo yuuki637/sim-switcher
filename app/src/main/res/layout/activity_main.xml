@@ -25,8 +25,27 @@
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="アクセシビリティ設定を開く" />
         <Button android:id="@+id/btn_permission" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="権限を許可する（電話／通知）" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="20dp" android:textSize="16sp" android:textStyle="bold"
+            android:text="切替時に開く画面" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="4dp" android:textSize="13sp"
+            android:text="機種ごとにSIM切替の画面が違います。行き過ぎる／違う画面が開く場合は、ここで開き先を固定してください。" />
+        <RadioGroup android:id="@+id/dest_group" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="8dp">
+            <RadioButton android:id="@+id/dest_auto" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="自動（機種に合わせる）" />
+            <RadioButton android:id="@+id/dest_sim_list" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="SIM画面（Pixel向け）" />
+            <RadioButton android:id="@+id/dest_mobile_data" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="モバイルデータ画面（Motorola向け）" />
+            <RadioButton android:id="@+id/dest_network" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="ネットワークとインターネットで止める" />
+            <RadioButton android:id="@+id/dest_data_usage" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="データ使用量画面" />
+        </RadioGroup>
         <Button android:id="@+id/btn_open_settings" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="SIM設定画面を開く" />
+            android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="選んだ画面を開く（確認用）" />
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
             android:orientation="horizontal" android:layout_marginTop="20dp" android:gravity="center_vertical">
             <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1"
@@ -37,6 +56,6 @@
             android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="通知の設定を開く" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:layout_marginTop="24dp" android:textSize="13sp"
-            android:text="使い方:\n・クイック設定タイル: 画面上部から2回スワイプ → 編集（鉛筆）から「データSIM」タイルを追加。タップで次のSIMへ切替\n・ウィジェット: ホーム画面長押し → ウィジェット →「データSIM切替」を配置\n・固定通知: 上のスイッチをON。通知タップでSIM画面を直接開きます\n\n切替の優先順位:\n1. Shizuku許可時 → 1タップで即時切替\n2. アクセシビリティ有効時 → SIM画面を開いて「モバイルデータ」スイッチを自動タップ\n3. どちらもなし → SIM設定画面を開く（手動）\n\nアクセシビリティの有効化:\n「アクセシビリティ設定を開く」→ インストール済みアプリ →「データSIM切替」→ ON\n※サイドロードしたアプリで灰色になって押せない場合は、アプリ情報 → 右上メニュー →「制限付き設定を許可」してから再度ONにしてください。" />
+            android:text="使い方:\n・クイック設定タイル: 画面上部から2回スワイプ → 編集（鉛筆）から「データSIM」タイルを追加。タップで次のSIMへ切替\n・ウィジェット: ホーム画面長押し → ウィジェット →「データSIM切替」を配置\n・固定通知: 上のスイッチをON。通知タップで選んだ画面を直接開きます\n・開く画面: Pixelでは「SIM画面」、Motorolaでは「モバイルデータ画面」が目安です。自動で行き過ぎる場合は「ネットワークとインターネットで止める」を選ぶと、その画面で止まります（切替は手動）\n\n切替の優先順位:\n1. Shizuku許可時 → 1タップで即時切替\n2. アクセシビリティ有効時 → 選んだ画面を開いて自動タップ\n3. どちらもなし → 選んだ画面を開く（手動）\n\nアクセシビリティの有効化:\n「アクセシビリティ設定を開く」→ インストール済みアプリ →「データSIM切替」→ ON\n※サイドロードしたアプリで灰色になって押せない場合は、アプリ情報 → 右上メニュー →「制限付き設定を許可」してから再度ONにしてください。" />
     </LinearLayout>
 </ScrollView>

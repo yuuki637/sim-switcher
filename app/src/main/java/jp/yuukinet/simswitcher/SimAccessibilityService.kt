@@ -65,17 +65,28 @@ class SimAccessibilityService : AccessibilityService() {
                 }
             }
 
-            // 4) 「ネットワークとインターネット」画面にいる場合は
-            //    「モバイルデータ」の行をタップして目的の画面へ進む
+            // 4) 「ネットワークとインターネット」画面にいる場合は、選ばれた開き先に
+            //    合わせて行をタップして目的の画面へ進む
+            //    - モバイルデータ画面（自動含む）: 「モバイルデータ」の行
+            //    - SIM画面: 「SIM」または「SIMとモバイルネットワーク」の行
             if (stage == 0) {
+                val navTargets = when (SimSwitcher.destination(this)) {
+                    SimSwitcher.Destination.AUTO,
+                    SimSwitcher.Destination.MOBILE_DATA -> listOf("モバイルデータ")
+                    SimSwitcher.Destination.SIM_LIST ->
+                        listOf("SIM", "SIMとモバイルネットワーク", "SIM カード")
+                    else -> emptyList()
+                }
                 val navs = prefs.getInt(KEY_NAVS, 0)
-                if (navs < 2) {
-                    val row = findExactTextNode(root, "モバイルデータ")
-                    // スイッチ付きの行（データ使用量画面など）は遷移先ではないので除外
-                    if (row != null && !rowHasSwitch(row) && clickNodeOrParent(row)) {
-                        lastActionAt = now
-                        prefs.edit().putInt(KEY_NAVS, navs + 1).apply()
-                        return
+                if (navs < 2 && navTargets.isNotEmpty()) {
+                    for (label in navTargets) {
+                        val row = findExactTextNode(root, label)
+                        // スイッチ付きの行（データ使用量画面など）は遷移先ではないので除外
+                        if (row != null && !rowHasSwitch(row) && clickNodeOrParent(row)) {
+                            lastActionAt = now
+                            prefs.edit().putInt(KEY_NAVS, navs + 1).apply()
+                            return
+                        }
                     }
                 }
             }

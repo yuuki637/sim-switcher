@@ -24,6 +24,33 @@ object SimSwitcher {
 
     enum class Result { SWITCHED, AUTO, OPENED_SETTINGS, FAILED }
 
+    /** 切替時に開く設定画面。機種ごとに正解が違うため、アプリ内で選べるようにする。 */
+    enum class Destination(val key: String) {
+        AUTO("auto"),           // 従来どおり自動で候補を試す
+        SIM_LIST("sim_list"),   // SIM画面（Pixel向け）
+        MOBILE_DATA("mobile_data"), // モバイルデータ画面（Motorola向け）
+        NETWORK("network"),     // ネットワークとインターネットで止める（それ以上進まない）
+        DATA_USAGE("data_usage");   // データ使用量画面
+
+        companion object {
+            fun fromKey(key: String?): Destination =
+                values().firstOrNull { it.key == key } ?: AUTO
+        }
+    }
+
+    private const val PREFS = "prefs"
+    private const val KEY_DESTINATION = "settings_destination"
+
+    fun destination(context: Context): Destination {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return Destination.fromKey(prefs.getString(KEY_DESTINATION, Destination.AUTO.key))
+    }
+
+    fun setDestination(context: Context, dest: Destination) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY_DESTINATION, dest.key).apply()
+    }
+
     fun shizukuAvailable(): Boolean = try {
         Shizuku.pingBinder()
     } catch (e: Throwable) {
@@ -61,6 +88,8 @@ object SimSwitcher {
      * SimAccessibilityService に「モバイルデータ」スイッチ等のタップを任せる。
      */
     private fun tryAccessibilitySwitch(context: Context, subId: Int): Boolean {
+        // 「ネットワークで止める」が選ばれている場合は自動で先へ進まない（手動で選んでもらう）
+        if (destination(context) == Destination.NETWORK) return false
         val prefs = context.getSharedPreferences("prefs", Context.MODE_PRIVATE)
         if (!prefs.getBoolean("auto_op_enabled", true)) return false
         if (!SimAccessibilityService.isEnabled(context)) return false
@@ -156,31 +185,52 @@ object SimSwitcher {
     }
 
     /**
-     * 「モバイルデータ」画面を開く（複数候補を順に試す）。
-     * この画面に「モバイルデータ用の優先 SIM」のカードがあり、そこで切り替える。
-     * 直接開けない場合は「ネットワークとインターネット」画面を開き、
-     * アクセシビリティ自動操作が「モバイルデータ」の行をタップして進む。
-     * ※ ACTION_DATA_USAGE_SETTINGS は「データ使用量」画面（別物）なので使わない。
+     * 設定で選ばれた画面を開く（候補を順に試す）。
+     * 機種ごとにSIM切替の画面が違うため、開き先はアプリ内で選択できる。
+     * - SIM_LIST: Pixel向け。「SIM」一覧画面を直接開く
+     * - MOBILE_DATA: Motorola向け。「モバイルデータ」画面（優先SIMカード）を開く。
+     *   直接開けない場合は「ネットワークとインターネット」を開き、自動操作が
+     *   「モバイルデータ」の行をタップして進む
+     * - NETWORK: 「ネットワークとインターネット」画面で止める。それ以上は進まない
+     * - DATA_USAGE: 「データ使用量」画面
      */
     fun openSimSettings(context: Context) {
-        val candidates = listOf(
+        val mobileDataDirect = listOf(
             Intent().setComponent(
                 ComponentName(
                     "com.android.settings",
                     "com.android.settings.Settings\$MobileDataSettingsActivity"
                 )
             ),
-            Intent("android.settings.MOBILE_DATA_SETTINGS"),
-            Intent(Settings.ACTION_WIRELESS_SETTINGS),
-            Intent("android.settings.SIM_SETTINGS"),
+            Intent("android.settings.MOBILE_DATA_SETTINGS")
+        )
+        val simList = listOf(
             Intent().setComponent(
                 ComponentName(
                     "com.android.settings",
                     "com.android.settings.Settings\$MobileNetworkListActivity"
                 )
             ),
+            Intent("android.settings.SIM_SETTINGS"),
             Intent(Settings.ACTION_NETWORK_OPERATOR_SETTINGS)
         )
+        val network = listOf(Intent(Settings.ACTION_WIRELESS_SETTINGS))
+        val dataUsage = listOf(
+            Intent(Settings.ACTION_DATA_USAGE_SETTINGS),
+            Intent().setComponent(
+                ComponentName(
+                    "com.android.settings",
+                    "com.android.settings.Settings\$DataUsageSummaryActivity"
+                )
+            )
+        )
+        val candidates = when (destination(context)) {
+            Destination.AUTO -> mobileDataDirect + network + simList
+            Destination.SIM_LIST -> simList + network
+            Destination.MOBILE_DATA -> mobileDataDirect + network + simList
+            Destination.NETWORK -> network
+            Destination.DATA_USAGE -> dataUsage + network
+        }
         for (intent in candidates) {
             try {
                 intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

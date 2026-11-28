@@ -12,6 +12,7 @@ import android.view.Gravity
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
+import android.widget.RadioGroup
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
@@ -48,6 +49,23 @@ class MainActivity : Activity() {
         autoOpSwitch.isChecked = prefs0.getBoolean("auto_op_enabled", true)
         autoOpSwitch.setOnCheckedChangeListener { _, checked ->
             prefs0.edit().putBoolean("auto_op_enabled", checked).apply()
+        }
+
+        // 切替時に開く画面の選択（機種ごとに正解が違うため）
+        val destGroup = findViewById<RadioGroup>(R.id.dest_group)
+        val destRadioIds = mapOf(
+            SimSwitcher.Destination.AUTO to R.id.dest_auto,
+            SimSwitcher.Destination.SIM_LIST to R.id.dest_sim_list,
+            SimSwitcher.Destination.MOBILE_DATA to R.id.dest_mobile_data,
+            SimSwitcher.Destination.NETWORK to R.id.dest_network,
+            SimSwitcher.Destination.DATA_USAGE to R.id.dest_data_usage
+        )
+        destGroup.check(destRadioIds[SimSwitcher.destination(this)] ?: R.id.dest_auto)
+        destGroup.setOnCheckedChangeListener { _, checkedId ->
+            val dest = destRadioIds.entries.firstOrNull { it.value == checkedId }?.key
+                ?: SimSwitcher.Destination.AUTO
+            SimSwitcher.setDestination(this, dest)
+            Toast.makeText(this, "開く画面を変更しました。「選んだ画面を開く」で確認できます", Toast.LENGTH_SHORT).show()
         }
 
         findViewById<Button>(R.id.btn_permission).setOnClickListener {
