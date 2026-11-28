@@ -4,17 +4,13 @@ import android.app.Activity
 import android.os.Bundle
 
 /**
- * 固定通知のタップ用：アプリ画面を表示せず、直接SIM画面を開く（または切替を実行する）
- * 透明な中継画面。開いたらすぐ終了する。
+ * 固定通知のタップ用：アプリ画面を表示せず、選んだ設定ページを直接開く透明な中継画面。
+ * 開いたらすぐ終了する。切り替えは行わない（手動）。
  */
 class DirectActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        when (intent?.action) {
-            ACTION_SWITCH_NEXT -> SimSwitcher.switchToNext(this)
-            ACTION_OPEN_SIM_SETTINGS -> SimSwitcher.openSimSettings(this)
-            else -> SimSwitcher.openSimSettings(this)
-        }
+        SimSwitcher.openSimSettings(this)
         finish()
     }
 

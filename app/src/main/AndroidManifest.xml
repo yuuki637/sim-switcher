@@ -58,7 +58,7 @@
             android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="現在のデータSIMを表示し、通知から切り替えるため" />
+                android:value="現在のデータSIMを表示し、通知から設定ページを開くため" />
         </service>
 
         <!-- ウィジェット -->

@@ -7,7 +7,7 @@ import android.os.Build
 import android.service.quicksettings.Tile
 import android.service.quicksettings.TileService
 
-/** クイック設定タイル：現在のデータSIMを表示し、タップで次のSIMへ切替 */
+/** クイック設定タイル：現在のデータSIMを表示し、タップで選んだ設定ページを開く（切替は手動） */
 class DataSimTileService : TileService() {
 
     override fun onStartListening() {
@@ -41,12 +41,10 @@ class DataSimTileService : TileService() {
 
     override fun onClick() {
         super.onClick()
-        // 設定画面フォールバック時は画面ロック解除が必要な場合があるため unlockAndRun を使う
+        // タップでは切り替えず、選んだ設定ページを開くだけ（切替は手動）
+        // 設定画面を開くには画面ロック解除が必要な場合があるため unlockAndRun を使う
         unlockAndRun {
-            val result = SimSwitcher.switchToNext(this)
-            if (result == SimSwitcher.Result.SWITCHED) {
-                updateTile()
-            }
+            SimSwitcher.openSimSettings(this)
             Refresh.refreshAll(this)
         }
     }

@@ -8,7 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.widget.RemoteViews
 
-/** ホーム画面ウィジェット：現在のデータSIM表示＋SIM1／SIM2ボタン */
+/** ホーム画面ウィジェット：現在のデータSIMを表示し、タップで選んだ設定ページを開く（切替は手動） */
 class SimWidgetProvider : AppWidgetProvider() {
 
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
@@ -22,10 +22,10 @@ class SimWidgetProvider : AppWidgetProvider() {
             for (id in ids) manager.updateAppWidget(id, buildViews(context))
         }
 
-        private fun switchIntent(context: Context, subId: Int, requestCode: Int): PendingIntent {
+        /** どのボタンを押しても、選んだ設定ページを開くだけ（切替は手動） */
+        private fun openSettingsIntent(context: Context, requestCode: Int): PendingIntent {
             val intent = Intent(context, SwitchReceiver::class.java).apply {
-                action = SwitchReceiver.ACTION_SWITCH_TO
-                putExtra(SwitchReceiver.EXTRA_SUB_ID, subId)
+                action = SwitchReceiver.ACTION_OPEN_SETTINGS
             }
             return PendingIntent.getBroadcast(
                 context, requestCode, intent,
@@ -57,7 +57,7 @@ class SimWidgetProvider : AppWidgetProvider() {
                 } else {
                     val mark = if (sub.subscriptionId == currentId) "● " else ""
                     views.setTextViewText(btnId, "$mark${SimInfo.slotLabel(sub)}: ${SimInfo.displayName(sub)}")
-                    views.setOnClickPendingIntent(btnId, switchIntent(context, sub.subscriptionId, 100 + i))
+                    views.setOnClickPendingIntent(btnId, openSettingsIntent(context, 100 + i))
                 }
             }
             return views

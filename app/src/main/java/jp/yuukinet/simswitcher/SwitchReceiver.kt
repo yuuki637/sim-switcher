@@ -3,32 +3,18 @@ package jp.yuukinet.simswitcher
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
 
-/** ウィジェット／通知のボタンから呼ばれる切替用レシーバー */
+/**
+ * ウィジェット等から呼ばれるレシーバー。
+ * v1.5からは、どの入り口からでも切り替えは行わず、選んだ設定ページを開くだけ。
+ * 旧バージョンの切替用アクションが残っていても、開くだけに読み替える。
+ */
 class SwitchReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            ACTION_SWITCH_TO -> {
-                val subId = intent.getIntExtra(EXTRA_SUB_ID, -1)
-                if (subId >= 0) {
-                    val result = SimSwitcher.switchTo(context, subId)
-                    if (result == SimSwitcher.Result.SWITCHED) {
-                        Toast.makeText(context, "データSIMを切り替えました", Toast.LENGTH_SHORT).show()
-                    } else if (result == SimSwitcher.Result.AUTO) {
-                        Toast.makeText(context, "自動操作で切り替えます", Toast.LENGTH_SHORT).show()
-                    }
-                }
-            }
-            ACTION_SWITCH_NEXT -> {
-                val result = SimSwitcher.switchToNext(context)
-                if (result == SimSwitcher.Result.SWITCHED) {
-                    Toast.makeText(context, "データSIMを切り替えました", Toast.LENGTH_SHORT).show()
-                } else if (result == SimSwitcher.Result.AUTO) {
-                    Toast.makeText(context, "自動操作で切り替えます", Toast.LENGTH_SHORT).show()
-                }
-            }
-            ACTION_OPEN_SETTINGS -> SimSwitcher.openSimSettings(context)
+            ACTION_OPEN_SETTINGS,
+            ACTION_SWITCH_TO,
+            ACTION_SWITCH_NEXT -> SimSwitcher.openSimSettings(context)
         }
         Refresh.refreshAll(context)
     }
